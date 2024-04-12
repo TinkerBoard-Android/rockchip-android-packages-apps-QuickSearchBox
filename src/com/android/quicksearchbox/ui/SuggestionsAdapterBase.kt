@@ -60,7 +60,9 @@ protected constructor(private val mViewFactory: SuggestionViewFactory) : Suggest
   @get:Override
   @set:Override
   override var suggestions: Suggestions?
-    get() = mSuggestions!!
+    //------rk-code---------
+    get() = mSuggestions
+    //----------------------
     set(suggestions) {
       if (mSuggestions === suggestions) {
         return
