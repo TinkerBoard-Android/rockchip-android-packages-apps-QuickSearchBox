@@ -42,6 +42,10 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONException
 
+//---------rk code---------
+import java.nio.charset.Charset
+//-------------------------
+
 /** Use network-based Google Suggests to provide search suggestions. */
 class GoogleSuggestClient(
   context: Context?,
@@ -50,6 +54,9 @@ class GoogleSuggestClient(
   config: Config
 ) : AbstractGoogleSource(context, uiThread, iconLoader) {
   private var mSuggestUri: String?
+  //--------rk code--------
+  private var mSuggestResultCharset: Charset?
+  //-----------------------
   private val mConnectTimeout: Int
 
   @get:Override
@@ -84,6 +91,16 @@ class GoogleSuggestClient(
       if (mSuggestUri == null) {
         val l: Locale = Locale.getDefault()
         val language: String = GoogleSearch.getLanguage(l)
+        //---------rk code---------
+        if ("zh".equals(l.language)) {
+          if ("CN".equals(l.country)){
+            mSuggestResultCharset = Charset.forName("GBK")
+          } else if ("TW".equals(l.country)) {
+            mSuggestResultCharset = Charset.forName("Big5")
+          }
+        }
+        Log.i(LOG_TAG, "suggest result charset: $mSuggestResultCharset")
+        //-------------------------
         mSuggestUri = context?.getResources()!!.getString(R.string.google_suggest_base, language)
       }
       val suggestUri = mSuggestUri + encodedQuery
@@ -103,7 +120,9 @@ class GoogleSuggestClient(
          * array containing 4 other arrays. We only care about the middle
          * 2 which contain the suggestions and their popularity.
          */
-        val reader = BufferedReader(InputStreamReader(inputStream))
+        //---------rk modify---------
+        val reader = BufferedReader(InputStreamReader(inputStream, mSuggestResultCharset))
+        //---------------------------
         val sb: StringBuilder = StringBuilder()
         var line: String?
         while (reader.readLine().also { line = it } != null) {
@@ -206,5 +225,8 @@ class GoogleSuggestClient(
     // NOTE:  Do not look up the resource here;  Localization changes may not have completed
     // yet (e.g. we may still be reading the SIM card).
     mSuggestUri = null
+    //---------rk code---------
+    mSuggestResultCharset = Charset.defaultCharset()
+    //-------------------------
   }
 }
